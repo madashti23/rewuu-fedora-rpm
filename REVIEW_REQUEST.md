@@ -3,9 +3,10 @@
 Ready-to-file text for a Fedora Package Review bug on Bugzilla
 (https://bugzilla.redhat.com/bugzilla/enter_bug.cgi?product=Fedora&format=fedora-review).
 
-Before filing, replace the two placeholder URLs below with public URLs for the
-uploaded `rewuu-cli.spec` and the built SRPM, and confirm the Fedora Account
-System username. Nothing in this file has been sent.
+The public Spec URL and SRPM URL below point at the GitHub release assets
+built by GitHub Actions on `fedora:42` (`madashti23/rewuu-fedora-rpm` release
+`v1.0.0-1`). Confirm the Fedora Account System username before filing.
+Nothing in this file has been sent.
 
 ## Bugzilla fields
 
@@ -17,8 +18,8 @@ System username. Nothing in this file has been sent.
 ## Description (paste into the Bugzilla comment)
 
 ```text
-Spec URL: <SPEC-URL-after-upload>
-SRPM URL: <SRPM-URL-after-build-and-upload>
+Spec URL: https://github.com/madashti23/rewuu-fedora-rpm/releases/download/v1.0.0-1/rewuu-cli.spec
+SRPM URL: https://github.com/madashti23/rewuu-fedora-rpm/releases/download/v1.0.0-1/rewuu-cli-1.0.0-1.fc42.src.rpm
 Description:
 rewuu-cli is a small command-line helper for the Rewuu Feedback Forms API.
 It lists recent customer conversations, reads one conversation with its

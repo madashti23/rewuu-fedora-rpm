@@ -40,6 +40,8 @@ jobs:
           rpm -qpl "$HOME"/rpmbuild/RPMS/noarch/*.rpm
 
       - name: Lint spec, SRPM and RPM with rpmlint
+        env:
+          LC_ALL: C
         run: |
           {
             echo "== rpmlint rewuu-cli.spec =="
