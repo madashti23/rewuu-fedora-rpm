@@ -1,0 +1,84 @@
+name: build-srpm
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  srpm:
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:42
+    steps:
+      - name: Install RPM build tooling
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            git rpm-build rpmdevtools redhat-rpm-config rpmlint tar gzip findutils
+          rpmdev-setuptree
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Fetch Source0 with spectool and verify its SHA-256
+        run: |
+          cp rewuu-cli.spec "$HOME/rpmbuild/SPECS/"
+          cd "$HOME/rpmbuild/SPECS"
+          spectool -g -R rewuu-cli.spec
+          ls -l "$HOME/rpmbuild/SOURCES"
+          echo "2a41168c7fa35dcc02cd6846d335b5990931e965f63829a29b268afc3c407944  $HOME/rpmbuild/SOURCES/rewuu-cli-1.0.0.tar.gz" | sha256sum -c -
+
+      - name: Build source RPM and binary RPM
+        run: |
+          rpmbuild -bs "$HOME/rpmbuild/SPECS/rewuu-cli.spec"
+          rpmbuild -ba "$HOME/rpmbuild/SPECS/rewuu-cli.spec"
+          rpm -qpi "$HOME"/rpmbuild/SRPMS/*.src.rpm
+          rpm -qpl "$HOME"/rpmbuild/RPMS/noarch/*.rpm
+
+      - name: Lint spec, SRPM and RPM with rpmlint
+        run: |
+          {
+            echo "== rpmlint rewuu-cli.spec =="
+            rpmlint rewuu-cli.spec || true
+            echo "== rpmlint SRPM =="
+            rpmlint "$HOME"/rpmbuild/SRPMS/*.src.rpm || true
+            echo "== rpmlint RPM =="
+            rpmlint "$HOME"/rpmbuild/RPMS/noarch/*.rpm || true
+          } 2>&1 | tee rpmlint.log
+
+      - name: Collect release assets
+        run: |
+          mkdir -p dist
+          cp rewuu-cli.spec dist/
+          cp "$HOME"/rpmbuild/SRPMS/*.src.rpm dist/
+          cp "$HOME"/rpmbuild/RPMS/noarch/*.rpm dist/
+          cp rpmlint.log dist/
+          ls -l dist
+
+      - name: Store build outputs as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rewuu-cli-1.0.0-1-rpm
+          path: dist/*
+
+      - name: Publish GitHub release with Spec, SRPM and RPM
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-1
+          name: rewuu-cli 1.0.0-1
+          body: |
+            Fedora package sources for rewuu-cli 1.0.0-1, the CLI for Rewuu Feedback Forms.
+
+            - rewuu-cli.spec
+            - rewuu-cli-1.0.0-1.fc42.src.rpm
+            - rewuu-cli-1.0.0-1.fc42.noarch.rpm
+            - rpmlint.log
+
+            Built in GitHub Actions on fedora:42. Review request text: REVIEW_REQUEST.md in the repository.
+          files: dist/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
